@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vande Sisters</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 365px;
+      margin: 0;
+      padding: 10px 11px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12.5px;
+      color: #202124;
+      background: #fff;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a73e8;
+    }
+    .help-btn {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 50%;
+      background: #e8f0fe;
+      color: #174ea6;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 22px;
+      text-align: center;
+    }
+    .help-btn:hover { background: #d2e3fc; }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge.armed { background: #137333; }
+    .badge.stopped { background: #5f6368; }
+    .badge.attention { background: #e37400; }
+
+    .help-panel {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #d2e3fc;
+      background: #f4f8ff;
+      color: #202124;
+      font-size: 11.5px;
+      line-height: 1.45;
+      margin-bottom: 7px;
+    }
+    .help-panel.open { display: block; }
+    .help-panel ol {
+      margin: 4px 0 6px 16px;
+      padding: 0;
+    }
+    .help-panel li { margin-bottom: 3px; }
+    .help-note {
+      font-size: 11px;
+      color: #3c4043;
+      border-top: 1px dashed #c6dafc;
+      padding-top: 5px;
+      margin-top: 5px;
+    }
+
+    .schedule-bar {
+      padding: 5.5px 9px;
+      border-radius: 6px;
+      background: #e8f0fe;
+      color: #174ea6;
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .schedule-bar.arp { background: #fef7e0; color: #b06000; }
+    .schedule-bar.tatkal { background: #fce8e6; color: #b31412; }
+
+    .info-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 4.5px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      border: 1px solid #dadce0;
+      background: #f8f9fa;
+      color: #3c4043;
+    }
+    .info-strip.ok { background: #e6f4ea; border-color: #ceead6; color: #137333; }
+    .info-strip.warn { background: #fce8e6; border-color: #f6aea9; color: #b31412; }
+    .info-strip.arp-date { background: #fef7e0; border-color: #fde293; color: #8d4d00; }
+    .info-strip.hidden { display: none; }
+
+    .alert-banner {
+      display: none;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid #f6aea9;
+      background: #fce8e6;
+      color: #a50e0e;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 7px;
+    }
+    .alert-banner.open { display: block; }
+
+    .section {
+      border: 1px solid #dadce0;
+      border-radius: 7px;
+      padding: 7px 9px;
+      background: #f8f9fa;
+      margin-bottom: 7px;
+    }
+    .section-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #5f6368;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+    }
+
+    .row { display: flex; gap: 7px; margin-bottom: 6px; }
+    .row:last-child { margin-bottom: 0; }
+    .field { flex: 1; display: flex; flex-direction: column; gap: 2.5px; }
+    .field label { font-size: 11px; font-weight: 600; color: #3c4043; }
+    .label-note { font-weight: 500; color: #b31412; font-size: 10.5px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 5.5px 7px;
+      border: 1px solid #dadce0;
+      border-radius: 5px;
+      font-size: 12.5px;
+      font-family: inherit;
+      background: #fff;
+      color: #202124;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #1a73e8; }
+    select:disabled { background: #f1f3f4; color: #5f6368; cursor: not-allowed; }
+    input.upper { text-transform: uppercase; }
+
+    .saved-row { display: flex; gap: 5px; align-items: center; }
+    .saved-row select { flex: 1; }
+
+    .inline-panel {
+      display: none;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #dadce0;
+    }
+    .inline-panel.open { display: block; }
+    .inline-actions { display: flex; gap: 6px; margin-top: 6px; }
+
+    .psgn-list { display: flex; flex-direction: column; gap: 5px; }
+    .psgn-row { display: flex; gap: 5px; align-items: center; }
+    .psgn-row input { flex: 1; }
+    .hint { font-size: 10.5px; color: #5f6368; margin-top: 3.5px; line-height: 1.35; }
+    .hint.ewallet-note { color: #b06000; font-weight: 600; }
+    .pref-wrap { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #dadce0; }
+    .hidden { display: none !important; }
+
+    button {
+      border: none;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 9px;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-xs { padding: 3px 7px; font-size: 10.5px; white-space: nowrap; }
+    .btn-sm { padding: 5px 8px; font-size: 11.5px; white-space: nowrap; }
+    .btn-light { background: #e8eaed; color: #202124; }
+    .btn-light:hover:not(:disabled) { background: #dadce0; }
+    .btn-blue { background: #1a73e8; color: #fff; }
+    .btn-blue:hover:not(:disabled) { background: #1557b0; }
+    .btn-amber { background: #e37400; color: #fff; }
+    .btn-amber:hover:not(:disabled) { background: #b06000; }
+    .btn-danger-light { background: #fce8e6; color: #c5221f; }
+    .btn-danger-light:hover:not(:disabled) { background: #f6aea9; }
+
+    .share-row { display: flex; gap: 7px; margin-bottom: 7px; }
+    .share-row button { flex: 1; }
+
+    .main-actions { display: flex; gap: 8px; }
+    .main-actions button { flex: 1; padding: 9px 10px; font-size: 13px; color: #fff; }
+    #armBtn { background: #137333; }
+    #armBtn:hover:not(:disabled) { background: #0d652d; }
+    #armBtn.confirm-mode { background: #e37400; }
+    #armBtn.confirm-mode:hover:not(:disabled) { background: #b06000; }
+    #stopBtn { background: #d93025; }
+    #stopBtn:hover:not(:disabled) { background: #b31412; }
+
+    .feedback {
+      display: none;
+      margin-top: 7px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .feedback.ok { display: block; background: #e6f4ea; color: #137333; }
+    .feedback.err { display: block; background: #fce8e6; color: #c5221f; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="title">Vande Sisters</span>
+    <div class="header-right">
+      <button id="helpToggleBtn" class="help-btn" type="button" title="Quick Help Guide">?</button>
+      <span id="statusBadge" class="badge stopped">STOPPED</span>
+    </div>
+  </div>
+
+  <!-- Built-in Mini Help Guide -->
+  <div id="helpPanel" class="help-panel">
+    <strong>Quick Guide (4 Steps)</strong>
+    <ol>
+      <li>Enter trip details & choose your <strong>Payment Preference</strong> (or pick a <strong>Saved Trip</strong> / <strong>Paste Trip</strong>).</li>
+      <li>Click <strong>Arm Agent</strong>.</li>
+      <li>Open <strong>irctc.co.in</strong> and log in manually — search, train, passengers, and payment routing run automatically.</li>
+      <li>Enter the Captcha on Review and complete payment on the gateway (QR / iPay / Netbanking / e-Wallet).</li>
+    </ol>
+    <div class="help-note">
+      <strong>Tips:</strong> Save names in IRCTC <em>Master List</em> first.
+      <strong>ARP (8:00 AM):</strong> Max 6 passengers + 1 Backup Class.
+      <strong>Tatkal (10 AM AC / 11 AM Non-AC):</strong> Max 4 passengers per PNR; Backup Class disabled.
+    </div>
+  </div>
+
+  <div id="scheduleBar" class="schedule-bar">NORMAL - Immediate Booking</div>
+
+  <!-- IST Clock Sync Strip -->
+  <div id="clockStrip" class="info-strip">
+    <span id="clockStatusText">Checking IST clock sync...</span>
+    <button id="recheckClockBtn" class="btn-xs btn-light" type="button" title="Re-check IST clock">↻</button>
+  </div>
+
+  <!-- Today's 60-Day ARP Date Strip -->
+  <div id="arpDateStrip" class="info-strip arp-date hidden">
+    <span id="arpDateText">Today's 60-Day ARP Date: --</span>
+    <button id="useArpDateBtn" class="btn-xs btn-amber" type="button">Set Date</button>
+  </div>
+
+  <div id="alertBanner" class="alert-banner"></div>
+
+  <!-- Saved Trips -->
+  <div class="section">
+    <div class="section-top">
+      <span class="section-label">Saved Trips</span>
+    </div>
+    <div class="saved-row">
+      <select id="savedTripsSelect">
+        <option value="">-- Select a saved trip --</option>
+      </select>
+      <button id="openSaveBtn" class="btn-sm btn-blue" type="button">Save</button>
+      <button id="deleteTripBtn" class="btn-sm btn-danger-light" type="button" title="Delete selected trip">Del</button>
+    </div>
+
+    <div id="savePanel" class="inline-panel">
+      <input id="tripNameInput" type="text" placeholder="Trip name (e.g., Parents - Jaipur)" />
+      <div class="inline-actions">
+        <button id="confirmSaveBtn" class="btn-sm btn-blue" type="button" style="flex:1;">Save Trip</button>
+        <button id="cancelSaveBtn" class="btn-sm btn-light" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Journey Form -->
+  <div class="section">
+    <div class="row">
+      <div class="field">
+        <label for="modeSelect">Mode</label>
+        <select id="modeSelect">
+          <option value="NORMAL">NORMAL</option>
+          <option value="ARP">ARP (8:00 AM)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="quotaSelect">Quota</label>
+        <select id="quotaSelect">
+          <option value="GENERAL">GENERAL</option>
+          <option value="TATKAL">TATKAL</option>
+          <option value="PREMIUM TATKAL">PREMIUM TATKAL</option>
+          <option value="LADIES">LADIES</option>
+          <option value="LOWER BERTH/SR.CITIZEN">SR. CITIZEN</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="fromInput">From Station</label>
+        <input id="fromInput" class="upper" type="text" placeholder="e.g., BRC" maxlength="8" />
+      </div>
+      <div class="field">
+        <label for="toInput">To Station</label>
+        <input id="toInput" class="upper" type="text" placeholder="e.g., JP" maxlength="8" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field" style="flex:1.25;">
+        <label for="dateInput">Journey Date</label>
+        <input id="dateInput" type="date" />
+      </div>
+      <div class="field">
+        <label for="trainInput">Train No.</label>
+        <input id="trainInput" type="text" placeholder="12955" maxlength="6" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="classSelect">Main Class</label>
+        <select id="classSelect">
+          <option value="SL">SL</option>
+          <option value="3E">3E</option>
+          <option value="3A">3A</option>
+          <option value="2A">2A</option>
+          <option value="1A">1A</option>
+          <option value="CC">CC</option>
+          <option value="EC">EC</option>
+          <option value="2S">2S</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="backupClassSelect">Backup Class (Optional)</label>
+        <select id="backupClassSelect"></select>
+      </div>
+    </div>
+    <div id="backupClassHint" class="hint"></div>
+  </div>
+
+  <!-- Payment Preference -->
+  <div class="section">
+    <div class="field">
+      <label for="paymentMethodSelect">
+        Payment Preference <span class="label-note">(Cannot be changed later)</span>
+      </label>
+      <select id="paymentMethodSelect">
+        <option value="QR_SCAN">QR-Scan</option>
+        <option value="CREDIT_CARD">Credit Card</option>
+        <option value="NETBANKING">Netbanking</option>
+        <option value="E_WALLET">E-Wallet</option>
+      </select>
+    </div>
+
+    <div id="netbankingBankWrap" class="pref-wrap hidden">
+      <div class="field">
+        <label for="netbankingBankSelect">Select Netbanking Bank</label>
+        <select id="netbankingBankSelect">
+          <option value="">-- Select Bank --</option>
+          <option value="City Union Bank">City Union Bank</option>
+          <option value="Punjab National Bank">Punjab National Bank</option>
+          <option value="IDFC First Bank">IDFC First Bank</option>
+          <option value="Canara Bank">Canara Bank</option>
+          <option value="Indian Bank">Indian Bank</option>
+          <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+          <option value="Karur Vysya Bank">Karur Vysya Bank</option>
+          <option value="State Bank of India">State Bank of India</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="paymentHint" class="hint"></div>
+  </div>
+
+  <!-- Passengers & Reservation Choice -->
+  <div class="section">
+    <div class="section-top">
+      <span id="psgnSectionLabel" class="section-label">Passengers (Master List)</span>
+      <button id="addPsgnBtn" class="btn-sm btn-light" type="button">+ Add</button>
+    </div>
+    <div id="psgnList" class="psgn-list"></div>
+    <div class="hint">Exact Master List name. Optional fallback: Name, Age, Gender, Berth</div>
+
+    <div class="pref-wrap">
+      <div class="field">
+        <label for="reservationChoiceSelect">Reservation Choice (Other Preferences)</label>
+        <select id="reservationChoiceSelect"></select>
+      </div>
+      <div id="resChoiceHint" class="hint"></div>
+    </div>
+  </div>
+
+  <!-- WhatsApp Share -->
+  <div class="share-row">
+    <button id="copyTripBtn" class="btn-light" type="button">Copy for WhatsApp</button>
+    <button id="pasteTripBtn" class="btn-light" type="button">Paste Trip</button>
+  </div>
+
+  <div id="pastePanel" class="section inline-panel" style="margin-top:0;">
+    <textarea id="pasteTextarea" rows="5" placeholder="Paste the WhatsApp trip message here (Ctrl+V)..."></textarea>
+    <div class="inline-actions">
+      <button id="applyPasteBtn" class="btn-sm btn-blue" type="button" style="flex:1;">Fill Form</button>
+      <button id="cancelPasteBtn" class="btn-sm btn-light" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Arm / Stop -->
+  <div class="main-actions">
+    <button id="armBtn" type="button">Arm Agent</button>
+    <button id="stopBtn" type="button" disabled>Stop</button>
+  </div>
+
+  <div id="feedback" class="feedback"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
