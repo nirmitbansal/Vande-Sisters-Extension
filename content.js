@@ -296,7 +296,6 @@ async function humanClick(el, options = {}) {
 
   let { cx, cy } = pickHumanPoint(rect, customPoint);
 
-  // Verify coordinate actually hits the target element before sending a real CDP click
   let cdpEligible = isPointOnElement(el, cx, cy);
   if (!cdpEligible && !customPoint) {
     const centerX = Math.round(rect.left + rect.width / 2);
@@ -308,7 +307,6 @@ async function humanClick(el, options = {}) {
     }
   }
 
-  // Primary path: Chrome Debugger browser-level click (isTrusted === true)
   if (cdpEligible) {
     const holdMs = holdMax > 0 ? randInt(holdMin, holdMax) : 0;
     const cdpOk = await sendCdpMessage({
@@ -330,7 +328,6 @@ async function humanClick(el, options = {}) {
     }
   }
 
-  // Fallback path if debugger was canceled by user or element is occluded
   if (!skipApproachMove) {
     const midX = Math.round((lastCursorX + cx) / 2 + randFloat(-5, 5));
     const midY = Math.round((lastCursorY + cy) / 2 + randFloat(-4, 4));
@@ -424,7 +421,6 @@ async function typeTextForAutocomplete(input, text, appendOnly = false) {
     try { input.setSelectionRange(len, len); } catch (_) {}
   }
 
-  // Primary path: Chrome Debugger browser-level keystrokes (isTrusted === true)
   const beforeVal = input.value || '';
   const cdpTyped = await sendCdpMessage({ type: 'CDP_TYPE_TEXT', text });
   if (cdpTyped) {
@@ -435,7 +431,6 @@ async function typeTextForAutocomplete(input, text, appendOnly = false) {
     }
   }
 
-  // Fallback path if debugger is unavailable
   let current = appendOnly ? input.value || '' : '';
   if (!appendOnly && current.length > 0) {
     setNativeValueOnly(input, '');
@@ -526,7 +521,15 @@ function isLoadingOverlayVisible() {
   return Array.from(spinners).some(isVisible);
 }
 
-// --- Schedule, Payment Preference & Backup Class Helpers ---
+// --- Schedule, Food, Payment Preference & Backup Class Helpers ---
+function getNormalizedFoodPreference(plan) {
+  const raw = compactAlphaNum(plan && plan.foodPreference);
+  if (raw === 'no' || raw === 'nofood' || raw === 'skipfood' || raw === 'withoutfood') {
+    return 'NO_FOOD';
+  }
+  return 'WANT_FOOD';
+}
+
 function getNormalizedPaymentMethod(plan) {
   const raw = compactAlphaNum(plan && plan.paymentMethod);
   if (raw.includes('netbank')) return 'NETBANKING';
@@ -771,6 +774,31 @@ async function pauseForJourneyCheck(plan, reasonType, statusLabel) {
   updateBadge(badgeText, '#e37400');
 }
 
+async function confirmNoFoodDialogIfOpen() {
+  const dialogs = Array.from(
+    document.querySelectorAll('p-confirmdialog, p-dialog, .ui-dialog, .p-dialog, [role="dialog"], .modal.show')
+  ).filter((el) => isVisible(el) && !el.closest('p-toast, .ui-toast, .p-toast'));
+
+  for (const dialog of dialogs) {
+    const txt = getCleanText(dialog);
+    if (!txt) continue;
+    if (
+      txt.includes('food/beverages will not be provided') ||
+      (txt.includes('food/beverages') && txt.includes('proceed')) ||
+      (txt.includes('food') && txt.includes('beverages') && txt.includes('do you want to proceed'))
+    ) {
+      let okClicked = await clickByText(dialog, 'button, span, a', 'ok', true);
+      if (!okClicked) okClicked = await clickByText(dialog, 'button, span, a', 'ok');
+      if (!okClicked) okClicked = await clickByText(dialog, 'button, span, a', 'yes', true);
+      if (okClicked) {
+        await sleep(randInt(45, 80));
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 async function handleDialogs() {
   const dialogs = Array.from(
     document.querySelectorAll('p-confirmdialog, p-dialog, .ui-dialog, .p-dialog, [role="dialog"], .modal.show')
@@ -788,6 +816,26 @@ async function handleDialogs() {
       txt.includes('otp login') ||
       txt.includes('forgot account')
     ) {
+      continue;
+    }
+
+    const isNoFoodConfirmDialog =
+      txt.includes('food/beverages will not be provided') ||
+      (txt.includes('food/beverages') && txt.includes('proceed')) ||
+      (txt.includes('food') && txt.includes('beverages') && txt.includes('do you want to proceed'));
+
+    if (isNoFoodConfirmDialog) {
+      const wantNoFood = getNormalizedFoodPreference(state.plan) === 'NO_FOOD';
+      if (wantNoFood) {
+        await clickByText(dialog, 'button, span, a', 'ok', true) ||
+          (await clickByText(dialog, 'button, span, a', 'ok')) ||
+          (await clickByText(dialog, 'button, span, a', 'yes', true));
+        await sleep(randInt(40, 75));
+      } else {
+        await clickByText(dialog, 'button, span, a', 'cancel', true) ||
+          (await clickByText(dialog, 'button, span, a', 'no', true));
+        await sleep(randInt(40, 75));
+      }
       continue;
     }
 
@@ -1688,7 +1736,7 @@ async function handleTimedRushTrainList(plan, targetDate) {
   }
 }
 
-// --- Stage 4 Helpers: Master List, Other Preferences, Reservation Choice, Payment Mode ---
+// --- Stage 4 Helpers: Master List, Food/Beverages, Other Preferences, Reservation Choice, Payment Mode ---
 function setSelectByText(selectEl, valueText) {
   if (!selectEl || !valueText) return;
   const needle = normalize(valueText);
@@ -1706,62 +1754,6 @@ function isExcludedNonCheckboxControl(el) {
   return !!el.closest(
     'select, p-dropdown, p-multiselect, .ui-dropdown, .p-dropdown, .ui-multiselect, .p-multiselect, p-radiobutton, .ui-radiobutton, .p-radiobutton'
   );
-}
-
-function findOtherPreferencesSection() {
-  const headings = Array.from(
-    document.querySelectorAll('p-header, span, strong, b, div, label, a, p, legend, h1, h2, h3, h4, h5, h6')
-  )
-    .filter((el) => {
-      if (!isVisible(el)) return false;
-      const t = getCleanText(el);
-      return t === 'other preferences' || (t.startsWith('other preferences') && t.length <= 28);
-    })
-    .sort((a, b) => getCleanText(a).length - getCleanText(b).length);
-
-  if (headings.length === 0) return null;
-
-  const titleEl = headings[0];
-  const collapsedToggle =
-    titleEl.closest('[aria-expanded="false"]') ||
-    (titleEl.parentElement && titleEl.parentElement.querySelector('[aria-expanded="false"]'));
-
-  let topExclusive = titleEl;
-  let curr = titleEl.parentElement;
-  while (curr && curr !== document.body) {
-    if (OTHER_PREF_BOUNDARY_RE.test(getCleanText(curr))) break;
-    topExclusive = curr;
-    curr = curr.parentElement;
-  }
-
-  const containers = [topExclusive];
-  let sib = topExclusive.nextElementSibling;
-  let steps = 0;
-  while (sib && steps < 6) {
-    if (OTHER_PREF_BOUNDARY_RE.test(getCleanText(sib))) break;
-    containers.push(sib);
-    sib = sib.nextElementSibling;
-    steps++;
-  }
-
-  const titleRect = titleEl.getBoundingClientRect();
-  const topY = titleRect.top - 6;
-  let bottomY = Infinity;
-
-  const lowerBoundaries = Array.from(
-    document.querySelectorAll('p-header, span, strong, b, div, label, a, button, h1, h2, h3, h4, h5, h6')
-  ).filter((el) => {
-    if (!isVisible(el)) return false;
-    const t = getCleanText(el);
-    if (t !== 'payment mode' && !t.startsWith('payment mode') && t !== 'continue') return false;
-    return el.getBoundingClientRect().top > titleRect.bottom + 10;
-  });
-
-  if (lowerBoundaries.length > 0) {
-    bottomY = Math.min(...lowerBoundaries.map((el) => el.getBoundingClientRect().top)) + 4;
-  }
-
-  return { titleEl, collapsedToggle, containers, topY, bottomY };
 }
 
 function buildCheckboxItem(input, scopeContainer) {
@@ -1799,64 +1791,6 @@ function buildCheckboxItem(input, scopeContainer) {
 
   if (!anchorEl) return null;
   return { input, pChk, primeBox, label, roleEl: null, anchorEl };
-}
-
-function findOtherPreferencesCheckboxes() {
-  const section = findOtherPreferencesSection();
-  if (!section) return [];
-
-  const { containers, topY, bottomY } = section;
-  const items = [];
-  const seenInputs = new Set();
-  const seenWrappers = new Set();
-
-  const isInOtherPrefBand = (el) => {
-    if (!el) return false;
-    const inContainer = containers.some((c) => c.contains(el));
-    const r = el.getBoundingClientRect();
-    const midY = (r.top + r.bottom) / 2;
-    return inContainer || (midY >= topY && midY <= bottomY);
-  };
-
-  for (const input of Array.from(document.querySelectorAll('input[type="checkbox"]'))) {
-    if (seenInputs.has(input)) continue;
-    const scope = containers.find((c) => c.contains(input)) || null;
-    const item = buildCheckboxItem(input, scope);
-    if (!item) continue;
-    if (!isInOtherPrefBand(item.anchorEl) && !scope) continue;
-    if (item.anchorEl.closest('app-passenger')) continue;
-
-    seenInputs.add(input);
-    if (item.pChk) seenWrappers.add(item.pChk);
-    if (item.primeBox) seenWrappers.add(item.primeBox);
-    items.push(item);
-  }
-
-  for (const box of Array.from(document.querySelectorAll('p-checkbox, [role="checkbox"]'))) {
-    if (seenWrappers.has(box)) continue;
-    if (Array.from(seenWrappers).some((w) => w.contains(box) || box.contains(w))) continue;
-    if (box.querySelector('input[type="checkbox"]')) continue;
-    if (isExcludedNonCheckboxControl(box)) continue;
-    if (!isVisuallyRenderedBox(box) || !isInOtherPrefBand(box)) continue;
-    if (box.getAttribute('aria-disabled') === 'true' || /disabled|p-disabled|ui-state-disabled/i.test(box.className || '')) {
-      continue;
-    }
-
-    const primeBox = box.matches('.ui-chkbox-box, .p-checkbox-box, [role="checkbox"]')
-      ? box
-      : box.querySelector('.ui-chkbox-box, .p-checkbox-box, [role="checkbox"]');
-    seenWrappers.add(box);
-    items.push({
-      input: null,
-      pChk: box.tagName.toLowerCase() === 'p-checkbox' ? box : null,
-      primeBox,
-      label: null,
-      roleEl: box,
-      anchorEl: primeBox || box
-    });
-  }
-
-  return items;
 }
 
 function isOtherPrefCheckboxChecked(item) {
@@ -1930,6 +1864,172 @@ async function tickOtherPrefCheckbox(item) {
   }
 
   return isOtherPrefCheckboxChecked(item);
+}
+
+function findNoFoodCheckboxItem() {
+  const candidates = Array.from(document.querySelectorAll('input[type="checkbox"], p-checkbox, [role="checkbox"]'));
+  for (const raw of candidates) {
+    const input = raw.tagName && raw.tagName.toLowerCase() === 'input' ? raw : raw.querySelector('input[type="checkbox"]');
+    const item = input ? buildCheckboxItem(input, null) : null;
+    if (!item) continue;
+
+    let rowText = getCleanText(item.label) || '';
+    if (!rowText) {
+      let curr = item.anchorEl.parentElement;
+      for (let d = 0; d < 4 && curr && curr !== document.body; d++) {
+        const t = getCleanText(curr);
+        if (t && t.length <= 120) {
+          rowText = t;
+          if (t.includes("don't want food") || t.includes('dont want food') || t.includes('food/beverages')) break;
+        }
+        curr = curr.parentElement;
+      }
+    }
+
+    if (
+      rowText.includes("don't want food") ||
+      rowText.includes('dont want food') ||
+      (rowText.includes('food/beverages') && rowText.includes('want'))
+    ) {
+      return item;
+    }
+  }
+  return null;
+}
+
+async function applyFoodPreferenceOnPsgn(plan) {
+  const wantNoFood = getNormalizedFoodPreference(plan) === 'NO_FOOD';
+  const foodItem = findNoFoodCheckboxItem();
+  if (!foodItem) return false;
+
+  if (wantNoFood) {
+    if (!isOtherPrefCheckboxChecked(foodItem)) {
+      await tickOtherPrefCheckbox(foodItem);
+      await sleep(randInt(45, 80));
+    }
+    await confirmNoFoodDialogIfOpen();
+    return true;
+  }
+
+  if (isOtherPrefCheckboxChecked(foodItem)) {
+    await clickWithoutScrollJump(foodItem.anchorEl);
+    await sleep(randInt(40, 75));
+  }
+  return true;
+}
+
+function findOtherPreferencesSection() {
+  const headings = Array.from(
+    document.querySelectorAll('p-header, span, strong, b, div, label, a, p, legend, h1, h2, h3, h4, h5, h6')
+  )
+    .filter((el) => {
+      if (!isVisible(el)) return false;
+      const t = getCleanText(el);
+      return t === 'other preferences' || (t.startsWith('other preferences') && t.length <= 28);
+    })
+    .sort((a, b) => getCleanText(a).length - getCleanText(b).length);
+
+  if (headings.length === 0) return null;
+
+  const titleEl = headings[0];
+  const collapsedToggle =
+    titleEl.closest('[aria-expanded="false"]') ||
+    (titleEl.parentElement && titleEl.parentElement.querySelector('[aria-expanded="false"]'));
+
+  let topExclusive = titleEl;
+  let curr = titleEl.parentElement;
+  while (curr && curr !== document.body) {
+    if (OTHER_PREF_BOUNDARY_RE.test(getCleanText(curr))) break;
+    topExclusive = curr;
+    curr = curr.parentElement;
+  }
+
+  const containers = [topExclusive];
+  let sib = topExclusive.nextElementSibling;
+  let steps = 0;
+  while (sib && steps < 6) {
+    if (OTHER_PREF_BOUNDARY_RE.test(getCleanText(sib))) break;
+    containers.push(sib);
+    sib = sib.nextElementSibling;
+    steps++;
+  }
+
+  const titleRect = titleEl.getBoundingClientRect();
+  const topY = titleRect.top - 6;
+  let bottomY = Infinity;
+
+  const lowerBoundaries = Array.from(
+    document.querySelectorAll('p-header, span, strong, b, div, label, a, button, h1, h2, h3, h4, h5, h6')
+  ).filter((el) => {
+    if (!isVisible(el)) return false;
+    const t = getCleanText(el);
+    if (t !== 'payment mode' && !t.startsWith('payment mode') && t !== 'continue') return false;
+    return el.getBoundingClientRect().top > titleRect.bottom + 10;
+  });
+
+  if (lowerBoundaries.length > 0) {
+    bottomY = Math.min(...lowerBoundaries.map((el) => el.getBoundingClientRect().top)) + 4;
+  }
+
+  return { titleEl, collapsedToggle, containers, topY, bottomY };
+}
+
+function findOtherPreferencesCheckboxes() {
+  const section = findOtherPreferencesSection();
+  if (!section) return [];
+
+  const { containers, topY, bottomY } = section;
+  const items = [];
+  const seenInputs = new Set();
+  const seenWrappers = new Set();
+
+  const isInOtherPrefBand = (el) => {
+    if (!el) return false;
+    const inContainer = containers.some((c) => c.contains(el));
+    const r = el.getBoundingClientRect();
+    const midY = (r.top + r.bottom) / 2;
+    return inContainer || (midY >= topY && midY <= bottomY);
+  };
+
+  for (const input of Array.from(document.querySelectorAll('input[type="checkbox"]'))) {
+    if (seenInputs.has(input)) continue;
+    const scope = containers.find((c) => c.contains(input)) || null;
+    const item = buildCheckboxItem(input, scope);
+    if (!item) continue;
+    if (!isInOtherPrefBand(item.anchorEl) && !scope) continue;
+    if (item.anchorEl.closest('app-passenger')) continue;
+
+    seenInputs.add(input);
+    if (item.pChk) seenWrappers.add(item.pChk);
+    if (item.primeBox) seenWrappers.add(item.primeBox);
+    items.push(item);
+  }
+
+  for (const box of Array.from(document.querySelectorAll('p-checkbox, [role="checkbox"]'))) {
+    if (seenWrappers.has(box)) continue;
+    if (Array.from(seenWrappers).some((w) => w.contains(box) || box.contains(w))) continue;
+    if (box.querySelector('input[type="checkbox"]')) continue;
+    if (isExcludedNonCheckboxControl(box)) continue;
+    if (!isVisuallyRenderedBox(box) || !isInOtherPrefBand(box)) continue;
+    if (box.getAttribute('aria-disabled') === 'true' || /disabled|p-disabled|ui-state-disabled/i.test(box.className || '')) {
+      continue;
+    }
+
+    const primeBox = box.matches('.ui-chkbox-box, .p-checkbox-box, [role="checkbox"]')
+      ? box
+      : box.querySelector('.ui-chkbox-box, .p-checkbox-box, [role="checkbox"]');
+    seenWrappers.add(box);
+    items.push({
+      input: null,
+      pChk: box.tagName.toLowerCase() === 'p-checkbox' ? box : null,
+      primeBox,
+      label: null,
+      roleEl: box,
+      anchorEl: primeBox || box
+    });
+  }
+
+  return items;
 }
 
 async function selectAllOtherPreferencesCheckboxes() {
@@ -3114,6 +3214,9 @@ async function runEngine() {
         }
 
         await sleep(randInt(35, 65));
+        await applyFoodPreferenceOnPsgn(plan);
+
+        await sleep(randInt(35, 65));
         await selectAllOtherPreferencesCheckboxes();
 
         if (plan.reservationChoice) {
@@ -3142,6 +3245,7 @@ async function runEngine() {
 
       const now = Date.now();
       if ((lastContinueClickTime === 0 || now - lastContinueClickTime > randInt(3900, 4600)) && continueRetries < 4) {
+        await applyFoodPreferenceOnPsgn(plan);
         await selectAllOtherPreferencesCheckboxes();
         if (plan.reservationChoice) {
           await selectReservationChoice(plan.reservationChoice);
@@ -3457,5 +3561,310 @@ chrome.storage.onChanged.addListener((changes) => {
       });
     }
   }
+});
+// === STAGE 3: DISARMED LIVE TRAIN FINDER (#3) & SEAT/QUOTA ADVISOR (#6) ===
+const KNOWN_CLASS_CODES = ['1A', '2A', '3A', '3E', 'EC', 'CC', 'SL', '2S', 'EA', 'EV', 'FC'];
+
+function extractClassesFromTrainCard(card) {
+  const found = [];
+  const raw = card.innerText || '';
+  const parenMatches = raw.matchAll(/\(([123]A|3E|SL|CC|EC|2S|FC|EA|EV)\)/gi);
+  for (const m of parenMatches) {
+    const code = m[1].toUpperCase();
+    if (!found.includes(code)) found.push(code);
+  }
+  if (found.length > 0) return found;
+
+  for (const code of KNOWN_CLASS_CODES) {
+    const hasTab = Array.from(card.querySelectorAll('strong, span, div, li')).some((el) => {
+      if (!isVisible(el)) return false;
+      const t = getCleanText(el).toUpperCase();
+      return t === code || t.includes(`(${code})`);
+    });
+    if (hasTab) found.push(code);
+  }
+  return found;
+}
+
+function cleanBoxAvailabilityText(rawBoxText) {
+  if (!rawBoxText) return '';
+  return rawBoxText
+    .replace(/^(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*[\s,.\-]*/i, '')
+    .replace(/^\d{1,2}[\s\-]+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.\-]*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+}
+
+function extractVisibleFareFromCard(card) {
+  const txt = card.innerText || '';
+  const m = txt.match(/₹\s*([\d,]+)/);
+  return m ? `₹${m[1]}` : '';
+}
+
+function scrapeVisibleTrainCards(targetDateStr) {
+  const targetDate = parseTargetDate(targetDateStr);
+  const cards = Array.from(document.querySelectorAll('app-train-avl-enq')).filter(isVisible);
+  const trains = [];
+
+  for (const card of cards) {
+    const rawText = card.innerText || '';
+    const headingEl = card.querySelector('.train-heading, strong') || card;
+    const headingTxt = (headingEl.innerText || rawText).replace(/\s+/g, ' ').trim();
+
+    const numMatch =
+      headingTxt.match(/([A-Za-z0-9\s\-./'&]{2,42}?)\s*\((\d{4,5})\)/) ||
+      rawText.match(/([A-Za-z0-9\s\-./'&]{2,42}?)\s*\((\d{4,5})\)/);
+    if (!numMatch) continue;
+
+    const trainName = numMatch[1].trim().toUpperCase();
+    const trainNumber = numMatch[2].trim();
+
+    let depTime = '';
+    let arrTime = '';
+    let fromName = '';
+    let toName = '';
+
+    const pipeMatches = Array.from(rawText.matchAll(/\b([01]\d|2[0-3]):([0-5]\d)\s*\|\s*([^\n|]+)/g));
+    if (pipeMatches.length >= 2) {
+      depTime = `${pipeMatches[0][1]}:${pipeMatches[0][2]}`;
+      fromName = pipeMatches[0][3].trim().toUpperCase();
+      const last = pipeMatches[pipeMatches.length - 1];
+      arrTime = `${last[1]}:${last[2]}`;
+      toName = last[3].trim().toUpperCase();
+    } else {
+      const timeOnly = Array.from(rawText.matchAll(/\b([01]\d|2[0-3]):([0-5]\d)\b/g));
+      if (timeOnly.length >= 2) {
+        depTime = `${timeOnly[0][1]}:${timeOnly[0][2]}`;
+        const lastT = timeOnly[timeOnly.length - 1];
+        arrTime = `${lastT[1]}:${lastT[2]}`;
+      }
+    }
+
+    const durMatch = rawText.match(/[-–—]+\s*(\d{1,2}:\d{2})\s*[-–—]+/) || rawText.match(/\b(\d{2}:\d{2})\b/);
+    const duration = durMatch && durMatch[1] !== depTime && durMatch[1] !== arrTime ? durMatch[1] : '';
+
+    const classes = extractClassesFromTrainCard(card);
+    let currentStatus = '';
+    if (targetDate) {
+      const box = findMatchingDateBox(card, targetDate);
+      if (box) currentStatus = cleanBoxAvailabilityText(getCleanText(box));
+    }
+
+    trains.push({
+      trainNumber,
+      trainName,
+      depTime,
+      arrTime,
+      duration,
+      fromName,
+      toName,
+      classes,
+      currentStatus
+    });
+  }
+
+  return trains;
+}
+
+async function ensureIrctcTrainListReady(payload) {
+  const { fromStation, toStation, travelDate, quota } = payload || {};
+  const url = window.location.href;
+
+  if (url.includes('/train-search')) {
+    if (!fromStation || !toStation || !travelDate) {
+      return { ok: false, error: 'Fill From, To, and Date first so Vande Sisters can search IRCTC.' };
+    }
+    updateBadge('Scouting Trains on IRCTC...', '#1a73e8');
+    const fromOk = await fillStationAutocomplete('#origin', 0, fromStation);
+    await sleep(randInt(40, 80));
+    const toOk = await fillStationAutocomplete('#destination', 1, toStation);
+    await sleep(randInt(40, 80));
+    const dateOk = await fillTravelDate(travelDate);
+    await sleep(randInt(40, 80));
+    const quotaOk = await selectQuota(quota || 'GENERAL');
+
+    if (!fromOk || !toOk || !dateOk || !quotaOk) {
+      return { ok: false, error: 'Could not fill search fields on IRCTC — check station codes & date.' };
+    }
+
+    let searched = await clickByText(document, 'button', 'Search Trains');
+    if (!searched) searched = await clickByText(document, 'button[type="submit"]', 'Search');
+    if (!searched) searched = await clickByText(document, 'button.train_Search', 'Search');
+    if (!searched) return { ok: false, error: 'Could not click Search Trains on IRCTC.' };
+
+    await sleep(250);
+    const waitStart = Date.now();
+    while (Date.now() - waitStart < 7500) {
+      if (!isLoadingOverlayVisible() && document.querySelectorAll('app-train-avl-enq').length > 0) break;
+      await sleep(60);
+    }
+    updateBadge('STOPPED', '#5f6368');
+    return { ok: true };
+  }
+
+  if (url.includes('/train-list')) {
+    if (fromStation && toStation && travelDate) {
+      const targetDate = parseTargetDate(travelDate);
+      const fromInp = getStationInput('#origin', 0);
+      const toInp = getStationInput('#destination', 1);
+      const dateInp = findDateInput();
+      const quotaWrap = findQuotaDropdown();
+      const modifyBtn = findModifySearchBtn();
+
+      const fromChanged = Boolean(fromInp && !isStationAlreadySelected(fromInp, fromStation));
+      const toChanged = Boolean(toInp && !isStationAlreadySelected(toInp, toStation));
+      const dateChanged = Boolean(dateInp && targetDate && !isSameInputDate(dateInp.value, targetDate));
+      const currQuota = quotaWrap
+        ? normalize((quotaWrap.querySelector('.ui-dropdown-label, .p-dropdown-label') || quotaWrap).textContent)
+        : '';
+      const quotaChanged = Boolean(quotaWrap && quota && currQuota !== normalize(quota));
+
+      if ((fromChanged || toChanged || dateChanged || quotaChanged) && modifyBtn) {
+        updateBadge('Updating IRCTC Train List...', '#1a73e8');
+        await dismissVisibleErrorToasts();
+        if (fromChanged) await fillStationAutocomplete('#origin', 0, fromStation);
+        if (toChanged) await fillStationAutocomplete('#destination', 1, toStation);
+        if (dateChanged) await fillTravelDate(travelDate);
+        if (quotaChanged) await selectQuota(quota);
+        await sleep(randInt(50, 90));
+
+        const freshBtn = findModifySearchBtn();
+        if (freshBtn) {
+          await humanClick(freshBtn, { scrollMode: 'ifNeeded', holdMin: 30, holdMax: 60 });
+          await sleep(220);
+          const spinStart = Date.now();
+          while (isLoadingOverlayVisible() && Date.now() - spinStart < 6500) {
+            await sleep(50);
+          }
+          await sleep(180);
+        }
+        updateBadge('STOPPED', '#5f6368');
+      }
+    }
+    return { ok: true };
+  }
+
+  return { ok: false, error: 'Open the IRCTC Train Search or Train List page in this tab first.' };
+}
+
+async function handleScoutTrainsRequest(payload) {
+  isBusy = true;
+  try {
+    const ready = await ensureIrctcTrainListReady(payload);
+    if (!ready.ok) return ready;
+
+    const trains = scrapeVisibleTrainCards(payload && payload.travelDate);
+    if (trains.length === 0) {
+      return { ok: false, error: 'No trains found on IRCTC for that route/date.' };
+    }
+    return { ok: true, trains };
+  } finally {
+    isBusy = false;
+    detachTrustedInput();
+  }
+}
+
+async function handleCheckSeatsRequest(payload) {
+  isBusy = true;
+  try {
+    const { trainNumber, travelDate, classesToProbe, quota } = payload || {};
+    if (!trainNumber || !travelDate) {
+      return { ok: false, error: 'Enter Train No. and Journey Date first (or click Find Trains).' };
+    }
+
+    const ready = await ensureIrctcTrainListReady(payload);
+    if (!ready.ok) return ready;
+
+    const targetDate = parseTargetDate(travelDate);
+    if (!targetDate) return { ok: false, error: 'Invalid Journey Date.' };
+
+    const card = findTargetTrainCard(trainNumber);
+    if (!card) {
+      return { ok: false, error: `Train ${trainNumber} was not found on the IRCTC train list.` };
+    }
+
+    scrollIntoViewIfNeeded(card, 32);
+    await dismissVisibleErrorToasts();
+
+    const cardClasses = extractClassesFromTrainCard(card);
+    const requested = Array.isArray(classesToProbe) && classesToProbe.length > 0 ? classesToProbe : ['3A', '3E', '2A', 'SL'];
+    const probeList = requested.filter((c) => cardClasses.length === 0 || cardClasses.includes(c)).slice(0, 4);
+    if (probeList.length === 0 && cardClasses.length > 0) {
+      probeList.push(...cardClasses.slice(0, 4));
+    }
+
+    const results = [];
+    for (const cls of probeList) {
+      updateBadge(`Checking ${trainNumber} (${cls})...`, '#1a73e8');
+      const clicked = await clickClassTab(card, cls, true);
+      if (!clicked) continue;
+
+      await sleep(randInt(95, 145));
+      const spinStart = Date.now();
+      while (isLoadingOverlayVisible() && Date.now() - spinStart < 3800) {
+        await sleep(35);
+      }
+
+      const outcome = await waitForMatch(() => {
+        if (isLoadingOverlayVisible()) return null;
+        const arpErr = getOutsideArpError(card);
+        if (arpErr) return { status: 'OUTSIDE ARP (60 DAYS)' };
+        const box = findMatchingDateBox(card, targetDate);
+        if (box) {
+          const cleaned = cleanBoxAvailabilityText(getCleanText(box));
+          return cleaned ? { status: cleaned } : null;
+        }
+        const inlineReason = getCardInlineUnavailableReason(card);
+        if (inlineReason) return { status: inlineReason };
+        return null;
+      }, 1700, 35);
+
+      results.push({
+        travelClass: cls,
+        status: (outcome && outcome.status) || 'CHECK ON IRCTC',
+        fare: extractVisibleFareFromCard(card)
+      });
+
+      await sleep(randInt(130, 210));
+    }
+
+    updateBadge('STOPPED', '#5f6368');
+    return {
+      ok: true,
+      trainNumber,
+      quota: quota || 'GENERAL',
+      availableClassesOnTrain: cardClasses,
+      results
+    };
+  } finally {
+    isBusy = false;
+    detachTrustedInput();
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!msg || (msg.type !== 'VANDE_SCOUT_TRAINS' && msg.type !== 'VANDE_CHECK_SEATS')) {
+    return false;
+  }
+
+  if (state.armed || isBusy) {
+    sendResponse({
+      ok: false,
+      error: 'Agent is ARMED or busy. Click Stop first before scouting trains or checking seats.'
+    });
+    return false;
+  }
+
+  const task =
+    msg.type === 'VANDE_SCOUT_TRAINS'
+      ? handleScoutTrainsRequest(msg)
+      : handleCheckSeatsRequest(msg);
+
+  task
+    .then((res) => sendResponse(res))
+    .catch((err) => sendResponse({ ok: false, error: String((err && err.message) || err || 'Scout failed') }));
+
+  return true;
 });
 // === END OF content.js ===

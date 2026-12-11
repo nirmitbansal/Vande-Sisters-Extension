@@ -14,6 +14,33 @@
       color: #202124;
       background: #fff;
     }
+    body.mic-grant-mode {
+      width: 430px;
+      margin: 48px auto;
+      padding: 18px;
+      background: #f8f9fa;
+    }
+
+    .mic-setup-card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      line-height: 1.45;
+    }
+    .mic-setup-card h2 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      color: #1a73e8;
+    }
+    .mic-setup-card ol {
+      margin: 8px 0 12px 18px;
+      padding: 0;
+      font-size: 12.5px;
+    }
+    .mic-setup-card li { margin-bottom: 5px; }
+
     .header {
       display: flex;
       justify-content: space-between;
@@ -173,6 +200,187 @@
     }
     .alert-banner.open { display: block; }
 
+    .advisor-box {
+      display: none;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid #f29900;
+      background: #fef7e0;
+      color: #7a4400;
+      font-size: 11px;
+      line-height: 1.4;
+      margin-bottom: 7px;
+    }
+    .advisor-box.open { display: block; }
+    .advisor-box ul {
+      margin: 3px 0 0 15px;
+      padding: 0;
+    }
+    .advisor-box li { margin-bottom: 2px; }
+
+    /* Stage 2: Voice-to-Form Bar (#2) */
+    .voice-section {
+      border: 1px solid #c6dafc;
+      border-radius: 7px;
+      padding: 6px 8px;
+      background: #f4f8ff;
+      margin-bottom: 7px;
+    }
+    .voice-bar {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    #voiceSpeakBtn {
+      flex: 1;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+    #voiceSpeakBtn:hover:not(:disabled) { background: #1557b0; }
+    #voiceSpeakBtn.listening {
+      background: #d93025;
+      animation: micPulse 1.2s infinite ease-in-out;
+    }
+    @keyframes micPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.78; }
+    }
+    .voice-status {
+      font-size: 11px;
+      font-weight: 600;
+      color: #174ea6;
+      margin-bottom: 4px;
+    }
+    .voice-status.listening { color: #c5221f; }
+
+    /* Stage 3: Live Train Finder (#3) & Seat/Quota Advisor (#6) */
+    .scout-section {
+      border: 1px solid #c6dafc;
+      border-radius: 7px;
+      padding: 7px 9px;
+      background: #f4f8ff;
+      margin-bottom: 7px;
+    }
+    .scout-controls {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .scout-controls select {
+      flex: 1.15;
+      height: 31px;
+      font-size: 11.5px;
+      padding: 4px 6px;
+    }
+    .scout-controls button {
+      height: 31px;
+      padding: 0 8px;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+    .scout-status {
+      display: none;
+      margin-top: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #174ea6;
+      line-height: 1.35;
+    }
+    .scout-status.open { display: block; }
+    .scout-status.err { color: #c5221f; }
+
+    .seat-advice-box {
+      display: none;
+      margin-top: 6px;
+      padding: 7px 8px;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid #aecbfa;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .seat-advice-box.open { display: block; }
+    .seat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+    .seat-pill {
+      padding: 2.5px 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border: 1px solid #dadce0;
+      background: #f8f9fa;
+      color: #3c4043;
+    }
+    .seat-pill.avl {
+      background: #e6f4ea;
+      border-color: #ceead6;
+      color: #137333;
+    }
+    .seat-pill.rac {
+      background: #fef7e0;
+      border-color: #fde293;
+      color: #8d4d00;
+    }
+    .seat-pill.wl {
+      background: #fce8e6;
+      border-color: #f6aea9;
+      color: #b31412;
+    }
+    .seat-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .train-results {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 6px;
+      max-height: 165px;
+      overflow-y: auto;
+    }
+    .train-results.open { display: flex; }
+    .train-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 5.5px 7px;
+      border-radius: 5px;
+      background: #fff;
+      border: 1px solid #d2e3fc;
+    }
+    .train-item-main {
+      min-width: 0;
+      flex: 1;
+    }
+    .train-item-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #202124;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .train-item-sub {
+      font-size: 10.5px;
+      color: #5f6368;
+      margin-top: 1px;
+    }
+    .train-item-btns {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
     .section {
       border: 1px solid #dadce0;
       border-radius: 7px;
@@ -185,6 +393,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 5px;
+      gap: 6px;
     }
     .section-label {
       font-size: 11px;
@@ -194,15 +403,36 @@
       letter-spacing: 0.35px;
     }
 
-    .row { display: flex; gap: 7px; margin-bottom: 6px; }
+    .row {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 6px;
+      align-items: flex-end;
+    }
     .row:last-child { margin-bottom: 0; }
-    .field { flex: 1; display: flex; flex-direction: column; gap: 2.5px; }
-    .field label { font-size: 11px; font-weight: 600; color: #3c4043; }
-    .label-note { font-weight: 500; color: #b31412; font-size: 10.5px; }
+    .field {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+    }
+    .field label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #3c4043;
+      line-height: 1.25;
+    }
+    .label-note {
+      font-weight: 600;
+      color: #b31412;
+      font-size: 10.5px;
+      line-height: 1.3;
+    }
 
     input, select, textarea {
       width: 100%;
-      padding: 5.5px 7px;
+      padding: 5px 7px;
       border: 1px solid #dadce0;
       border-radius: 5px;
       font-size: 12.5px;
@@ -210,9 +440,47 @@
       background: #fff;
       color: #202124;
     }
+    input, select { height: 31px; }
+    textarea { height: auto; }
     input:focus, select:focus, textarea:focus { outline: none; border-color: #1a73e8; }
     select:disabled { background: #f1f3f4; color: #5f6368; cursor: not-allowed; }
     input.upper { text-transform: uppercase; }
+    input.needs-station-pick {
+      border-color: #e37400;
+      background: #fef7e0;
+    }
+
+    .station-chips-wrap {
+      margin: -2px 0 6px 0;
+      padding: 5px 6px;
+      border-radius: 5px;
+      background: #fef7e0;
+      border: 1px solid #fde293;
+    }
+    .station-chips-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #8d4d00;
+      margin-bottom: 4px;
+    }
+    .station-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .station-chip {
+      padding: 2.5px 7px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #f29900;
+      color: #8d4d00;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .station-chip:hover {
+      background: #e37400;
+      color: #fff;
+    }
 
     .saved-row { display: flex; gap: 5px; align-items: center; }
     .saved-row select { flex: 1; }
@@ -225,6 +493,46 @@
     }
     .inline-panel.open { display: block; }
     .inline-actions { display: flex; gap: 6px; margin-top: 6px; }
+
+    .alias-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .alias-chip {
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: #e8f0fe;
+      color: #174ea6;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+    .alias-chip:hover:not(:disabled) { background: #d2e3fc; }
+    .alias-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+    .alias-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      background: #fff;
+      border: 1px solid #e0e3e7;
+      font-size: 11px;
+    }
+    .alias-item-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     .psgn-list { display: flex; flex-direction: column; gap: 5px; }
     .psgn-row { display: flex; gap: 5px; align-items: center; }
@@ -281,231 +589,339 @@
   </style>
 </head>
 <body>
-  <div class="header">
-    <span class="title">Vande Sisters</span>
-    <div class="header-right">
-      <button id="feedbackToggleBtn" class="feedback-top-btn" type="button" title="Share feedback or report an issue">Feedback</button>
-      <button id="helpToggleBtn" class="help-btn" type="button" title="Quick Help Guide">?</button>
-      <span id="statusBadge" class="badge stopped">STOPPED</span>
-    </div>
-  </div>
-
-  <!-- Built-in Feedback Panel -->
-  <div id="feedbackPanel" class="feedback-panel">
-    <strong>Send Feedback or Suggestions</strong>
-    <div class="feedback-fields">
-      <input id="feedbackNameInput" type="text" placeholder="Your Name (optional)" maxlength="50" />
-      <textarea id="feedbackMsgInput" rows="3" placeholder="Write your feedback, idea, or any booking issue..."></textarea>
-    </div>
-    <div class="inline-actions">
-      <button id="sendFeedbackBtn" class="btn-sm btn-blue" type="button" style="flex:1;">Send Feedback</button>
-      <button id="cancelFeedbackBtn" class="btn-sm btn-light" type="button">Close</button>
-    </div>
-    <div id="feedbackStatus" class="feedback-status"></div>
-  </div>
-
-  <!-- Built-in Mini Help Guide -->
-  <div id="helpPanel" class="help-panel">
-    <strong>Quick Guide (4 Steps)</strong>
+  <!-- One-Time Microphone Permission Card (Only shown when opened as popup.html?grantMic=1) -->
+  <div id="micSetupCard" class="mic-setup-card hidden">
+    <h2>Enable Voice Setup (One-Time)</h2>
+    <div>Allow microphone access once so you can speak trips directly inside the Vande Sisters popup:</div>
     <ol>
-      <li>Enter trip details & choose your <strong>Payment Preference</strong> (or pick a <strong>Saved Trip</strong> / <strong>Paste Trip</strong>).</li>
-      <li>Click <strong>Arm Agent</strong>.</li>
-      <li>Open <strong>irctc.co.in</strong> and log in manually — search, train, passengers, and payment routing run automatically.</li>
-      <li>Enter the Captcha on Review and complete payment on the gateway (QR / iPay / Netbanking / e-Wallet).</li>
+      <li>Click <strong>Allow Microphone Access</strong> below.</li>
+      <li>In Chrome's prompt at the top-left, choose <strong>Allow while visiting the site</strong> (or <strong>Allow</strong>).</li>
     </ol>
-    <div class="help-note">
-      <strong>Tips:</strong> Save names in IRCTC <em>Master List</em> first.
-      <strong>ARP (8:00 AM):</strong> Max 6 passengers + 1 Backup Class.
-      <strong>Tatkal (10 AM AC / 11 AM Non-AC):</strong> Max 4 passengers per PNR; Backup Class disabled.
-    </div>
+    <button id="grantMicNowBtn" class="btn-blue" type="button" style="width:100%; padding:9px;">
+      🎤 Allow Microphone Access
+    </button>
+    <div id="micSetupStatus" class="feedback-status" style="margin-top:10px;"></div>
   </div>
 
-  <div id="scheduleBar" class="schedule-bar">NORMAL - Immediate Booking</div>
-
-  <!-- IST Clock Sync Strip -->
-  <div id="clockStrip" class="info-strip">
-    <span id="clockStatusText">Checking IST clock sync...</span>
-    <button id="recheckClockBtn" class="btn-xs btn-light" type="button" title="Re-check IST clock">↻</button>
-  </div>
-
-  <!-- Today's 60-Day ARP Date Strip -->
-  <div id="arpDateStrip" class="info-strip arp-date hidden">
-    <span id="arpDateText">Today's 60-Day ARP Date: --</span>
-    <button id="useArpDateBtn" class="btn-xs btn-amber" type="button">Set Date</button>
-  </div>
-
-  <!-- Update Check & Emergency Arm Anyway Banner -->
-  <div id="updateBanner" class="update-banner">
-    <div id="updateBannerText"></div>
-    <div class="update-actions">
-      <button id="reloadExtBtn" class="btn-sm btn-blue" type="button">↻ Updated — Reload Now</button>
-      <button id="armAnywayBtn" class="btn-sm btn-amber hidden" type="button" title="Use only if booking starts right now">Arm Anyway</button>
-    </div>
-  </div>
-
-  <div id="alertBanner" class="alert-banner"></div>
-
-  <!-- Saved Trips -->
-  <div class="section">
-    <div class="section-top">
-      <span class="section-label">Saved Trips</span>
-    </div>
-    <div class="saved-row">
-      <select id="savedTripsSelect">
-        <option value="">-- Select a saved trip --</option>
-      </select>
-      <button id="openSaveBtn" class="btn-sm btn-blue" type="button">Save</button>
-      <button id="deleteTripBtn" class="btn-sm btn-danger-light" type="button" title="Delete selected trip">Del</button>
+  <!-- Main Popup UI -->
+  <div id="appRoot">
+    <div class="header">
+      <span class="title">Vande Sisters</span>
+      <div class="header-right">
+        <button id="feedbackToggleBtn" class="feedback-top-btn" type="button" title="Share feedback or report an issue">Feedback</button>
+        <button id="helpToggleBtn" class="help-btn" type="button" title="Quick Help Guide">?</button>
+        <span id="statusBadge" class="badge stopped">STOPPED</span>
+      </div>
     </div>
 
-    <div id="savePanel" class="inline-panel">
-      <input id="tripNameInput" type="text" placeholder="Trip name (e.g., Parents - Jaipur)" />
+    <!-- Built-in Feedback Panel -->
+    <div id="feedbackPanel" class="feedback-panel">
+      <strong>Send Feedback or Suggestions</strong>
+      <div class="feedback-fields">
+        <input id="feedbackNameInput" type="text" placeholder="Your Name (optional)" maxlength="50" />
+        <textarea id="feedbackMsgInput" rows="3" placeholder="Write your feedback, idea, or any booking issue..."></textarea>
+      </div>
       <div class="inline-actions">
-        <button id="confirmSaveBtn" class="btn-sm btn-blue" type="button" style="flex:1;">Save Trip</button>
-        <button id="cancelSaveBtn" class="btn-sm btn-light" type="button">Cancel</button>
+        <button id="sendFeedbackBtn" class="btn-sm btn-blue" type="button" style="flex:1;">Send Feedback</button>
+        <button id="cancelFeedbackBtn" class="btn-sm btn-light" type="button">Close</button>
+      </div>
+      <div id="feedbackStatus" class="feedback-status"></div>
+    </div>
+
+    <!-- Built-in Mini Help Guide -->
+    <div id="helpPanel" class="help-panel">
+      <strong>Quick Guide (4 Steps)</strong>
+      <ol>
+        <li>Tap <strong>🎤 Speak Trip</strong>, or enter stations/date &amp; tap <strong>🔍 Trains</strong> / <strong>💺 Seats</strong>.</li>
+        <li>Click <strong>Arm Agent</strong>.</li>
+        <li>Open <strong>irctc.co.in</strong> and log in manually — search, train, passengers, and payment routing run automatically.</li>
+        <li>Enter the Captcha on Review and complete payment on the gateway (QR / iPay / Netbanking / e-Wallet).</li>
+      </ol>
+      <div class="help-note">
+        <strong>Tips:</strong> Save names in IRCTC <em>Master List</em> &amp; <em>Nicknames</em> first.
+        <strong>ARP (8:00 AM):</strong> Max 6 passengers + 1 Backup Class.
+        <strong>Tatkal (10 AM AC / 11 AM Non-AC):</strong> Max 4 passengers per PNR; Backup Class disabled.
       </div>
     </div>
-  </div>
 
-  <!-- Journey Form -->
-  <div class="section">
-    <div class="row">
-      <div class="field">
-        <label for="modeSelect">Mode</label>
-        <select id="modeSelect">
-          <option value="NORMAL">NORMAL</option>
-          <option value="ARP">ARP (8:00 AM)</option>
+    <div id="scheduleBar" class="schedule-bar">NORMAL - Immediate Booking</div>
+
+    <!-- IST Clock Sync Strip -->
+    <div id="clockStrip" class="info-strip">
+      <span id="clockStatusText">Checking IST clock sync...</span>
+      <button id="recheckClockBtn" class="btn-xs btn-light" type="button" title="Re-check IST clock">↻</button>
+    </div>
+
+    <!-- Today's 60-Day ARP Date Strip -->
+    <div id="arpDateStrip" class="info-strip arp-date hidden">
+      <span id="arpDateText">Today's 60-Day ARP Date: --</span>
+      <button id="useArpDateBtn" class="btn-xs btn-amber" type="button">Set Date</button>
+    </div>
+
+    <!-- Update Check & Emergency Arm Anyway Banner -->
+    <div id="updateBanner" class="update-banner">
+      <div id="updateBannerText"></div>
+      <div class="update-actions">
+        <button id="reloadExtBtn" class="btn-sm btn-blue" type="button">↻ Updated — Reload Now</button>
+        <button id="armAnywayBtn" class="btn-sm btn-amber hidden" type="button" title="Use only if booking starts right now">Arm Anyway</button>
+      </div>
+    </div>
+
+    <div id="alertBanner" class="alert-banner"></div>
+
+    <!-- Pre-Booking Mistake Catcher Box (#7) -->
+    <div id="mistakeAdvisorBox" class="advisor-box">
+      <strong>Pre-Flight Check:</strong>
+      <ul id="mistakeAdvisorList"></ul>
+    </div>
+
+    <!-- Stage 2: Voice-to-Form & Everyday English/Hinglish Setup (#2) -->
+    <div class="voice-section">
+      <div class="voice-bar">
+        <button id="voiceSpeakBtn" type="button" title="Speak your trip in English or Hinglish">🎤 Speak Trip</button>
+        <button id="voiceTypeToggleBtn" class="btn-sm btn-light" type="button" title="Type trip in normal words">✍️ Type</button>
+      </div>
+
+      <div id="voicePanel" class="inline-panel" style="border-top-color:#c6dafc;">
+        <div id="voiceStatusText" class="voice-status">Speak or type your trip in English or Hinglish:</div>
+        <textarea
+          id="voiceTranscriptInput"
+          rows="2"
+          placeholder="e.g., Evening train Bandra to Jaipur tomorrow 3A for Mom and Dad no food QR"
+        ></textarea>
+        <div class="inline-actions">
+          <button id="applyVoiceBtn" class="btn-sm btn-blue" type="button" style="flex:1;">Fill Form</button>
+          <button id="openMicSetupBtn" class="btn-sm btn-amber hidden" type="button">Enable Mic</button>
+          <button id="closeVoiceBtn" class="btn-sm btn-light" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Trips -->
+    <div class="section">
+      <div class="section-top">
+        <span class="section-label">Saved Trips</span>
+      </div>
+      <div class="saved-row">
+        <select id="savedTripsSelect">
+          <option value="">-- Select a saved trip --</option>
         </select>
+        <button id="openSaveBtn" class="btn-sm btn-blue" type="button">Save</button>
+        <button id="deleteTripBtn" class="btn-sm btn-danger-light" type="button" title="Delete selected trip">Del</button>
       </div>
-      <div class="field">
-        <label for="quotaSelect">Quota</label>
-        <select id="quotaSelect">
-          <option value="GENERAL">GENERAL</option>
-          <option value="TATKAL">TATKAL</option>
-          <option value="PREMIUM TATKAL">PREMIUM TATKAL</option>
-          <option value="LADIES">LADIES</option>
-          <option value="LOWER BERTH/SR.CITIZEN">SR. CITIZEN</option>
+
+      <div id="savePanel" class="inline-panel">
+        <input id="tripNameInput" type="text" placeholder="Trip name (e.g., Parents - Jaipur)" />
+        <div class="inline-actions">
+          <button id="confirmSaveBtn" class="btn-sm btn-blue" type="button" style="flex:1;">Save Trip</button>
+          <button id="cancelSaveBtn" class="btn-sm btn-light" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Journey Form -->
+    <div class="section">
+      <div class="row">
+        <div class="field">
+          <label for="modeSelect">Mode</label>
+          <select id="modeSelect">
+            <option value="NORMAL">NORMAL</option>
+            <option value="ARP">ARP (8:00 AM)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="quotaSelect">Quota</label>
+          <select id="quotaSelect">
+            <option value="GENERAL">GENERAL</option>
+            <option value="TATKAL">TATKAL</option>
+            <option value="PREMIUM TATKAL">PREMIUM TATKAL</option>
+            <option value="LADIES">LADIES</option>
+            <option value="LOWER BERTH/SR.CITIZEN">SR. CITIZEN</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="fromInput">From Station</label>
+          <input id="fromInput" class="upper" type="text" placeholder="e.g., BRC" maxlength="18" />
+        </div>
+        <div class="field">
+          <label for="toInput">To Station</label>
+          <input id="toInput" class="upper" type="text" placeholder="e.g., JP" maxlength="18" />
+        </div>
+      </div>
+
+      <!-- Multi-Station City Pickers -->
+      <div id="fromStationChipsWrap" class="station-chips-wrap hidden">
+        <div id="fromStationChipsLabel" class="station-chips-label">Pick From station:</div>
+        <div id="fromStationChips" class="station-chips"></div>
+      </div>
+      <div id="toStationChipsWrap" class="station-chips-wrap hidden">
+        <div id="toStationChipsLabel" class="station-chips-label">Pick To station:</div>
+        <div id="toStationChips" class="station-chips"></div>
+      </div>
+
+      <div class="row">
+        <div class="field" style="flex:1.25;">
+          <label for="dateInput">Journey Date</label>
+          <input id="dateInput" type="date" />
+        </div>
+        <div class="field">
+          <label for="trainInput">Train No.</label>
+          <input id="trainInput" type="text" placeholder="12955" maxlength="6" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="classSelect">Main Class</label>
+          <select id="classSelect">
+            <option value="SL">SL</option>
+            <option value="3E">3E</option>
+            <option value="3A">3A</option>
+            <option value="2A">2A</option>
+            <option value="1A">1A</option>
+            <option value="CC">CC</option>
+            <option value="EC">EC</option>
+            <option value="2S">2S</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="backupClassSelect">Backup Class (Optional)</label>
+          <select id="backupClassSelect"></select>
+        </div>
+      </div>
+      <div id="backupClassHint" class="hint"></div>
+    </div>
+
+    <!-- Stage 3: Live Train Finder (#3) & Smart Seat / Quota Advisor (#6) -->
+    <div class="scout-section">
+      <div class="section-top">
+        <span class="section-label" style="color:#174ea6;">Live Train Finder &amp; Seat Advisor</span>
+      </div>
+      <div class="scout-controls">
+        <select id="timeFilterSelect" title="Filter trains by departure time">
+          <option value="ANY">Any Time</option>
+          <option value="MORNING">Morning (5–12)</option>
+          <option value="AFTERNOON">Afternoon (12–5)</option>
+          <option value="EVENING">Evening (5–9)</option>
+          <option value="NIGHT">Night (9–5)</option>
         </select>
+        <button id="scoutTrainsBtn" class="btn-blue" type="button" title="Find matching trains on your open IRCTC tab">🔍 Trains</button>
+        <button id="checkSeatsBtn" class="btn-light" type="button" title="Check live seats &amp; quota advice on IRCTC">💺 Seats</button>
+      </div>
+      <div id="scoutStatus" class="scout-status"></div>
+      <div id="seatAdviceBox" class="seat-advice-box"></div>
+      <div id="trainResultsList" class="train-results"></div>
+    </div>
+
+    <!-- Payment & Food Preference -->
+    <div class="section">
+      <div class="row">
+        <div class="field">
+          <label for="paymentMethodSelect">Payment Preference</label>
+          <select id="paymentMethodSelect">
+            <option value="QR_SCAN">QR-Scan</option>
+            <option value="CREDIT_CARD">Credit Card</option>
+            <option value="NETBANKING">Netbanking</option>
+            <option value="E_WALLET">E-Wallet</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="foodPrefSelect">Food / Beverages</label>
+          <select id="foodPrefSelect">
+            <option value="WANT_FOOD">Yes — Want Food</option>
+            <option value="NO_FOOD">No — Skip Food</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="label-note">Payment preference cannot be changed later.</div>
+
+      <div id="netbankingBankWrap" class="pref-wrap hidden">
+        <div class="field">
+          <label for="netbankingBankSelect">Select Netbanking Bank</label>
+          <select id="netbankingBankSelect">
+            <option value="">-- Select Bank --</option>
+            <option value="City Union Bank">City Union Bank</option>
+            <option value="Punjab National Bank">Punjab National Bank</option>
+            <option value="IDFC First Bank">IDFC First Bank</option>
+            <option value="Canara Bank">Canara Bank</option>
+            <option value="Indian Bank">Indian Bank</option>
+            <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+            <option value="Karur Vysya Bank">Karur Vysya Bank</option>
+            <option value="State Bank of India">State Bank of India</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="paymentHint" class="hint"></div>
+      <div id="foodHint" class="hint"></div>
+    </div>
+
+    <!-- Passengers & Family Nicknames (#5) -->
+    <div class="section">
+      <div class="section-top">
+        <span id="psgnSectionLabel" class="section-label">Passengers (Master List)</span>
+        <div style="display:flex; gap:4px;">
+          <button id="manageAliasesBtn" class="btn-xs btn-light" type="button" title="Save family nicknames like Mom, Dad">Nicknames</button>
+          <button id="addPsgnBtn" class="btn-sm btn-light" type="button">+ Add</button>
+        </div>
+      </div>
+
+      <div id="aliasChipsBar" class="alias-bar hidden"></div>
+
+      <div id="aliasPanel" class="inline-panel">
+        <div class="row" style="margin-bottom:4px;">
+          <div class="field">
+            <input id="aliasNicknameInput" type="text" placeholder="Nickname (e.g., Mom)" maxlength="24" />
+          </div>
+          <div class="field" style="flex:1.5;">
+            <input id="aliasMasterNameInput" type="text" placeholder="Exact Master List Name" maxlength="80" />
+          </div>
+        </div>
+        <div class="inline-actions">
+          <button id="saveAliasBtn" class="btn-sm btn-blue" type="button" style="flex:1;">Save Nickname</button>
+          <button id="closeAliasBtn" class="btn-sm btn-light" type="button">Done</button>
+        </div>
+        <div id="aliasList" class="alias-list"></div>
+      </div>
+
+      <div id="psgnList" class="psgn-list"></div>
+      <div class="hint">Tap a nickname chip or type exact Master List name. Optional: Name, Age, Gender, Berth</div>
+
+      <div class="pref-wrap">
+        <div class="field">
+          <label for="reservationChoiceSelect">Reservation Choice (Other Preferences)</label>
+          <select id="reservationChoiceSelect"></select>
+        </div>
+        <div id="resChoiceHint" class="hint"></div>
       </div>
     </div>
 
-    <div class="row">
-      <div class="field">
-        <label for="fromInput">From Station</label>
-        <input id="fromInput" class="upper" type="text" placeholder="e.g., BRC" maxlength="8" />
-      </div>
-      <div class="field">
-        <label for="toInput">To Station</label>
-        <input id="toInput" class="upper" type="text" placeholder="e.g., JP" maxlength="8" />
+    <!-- WhatsApp Share -->
+    <div class="share-row">
+      <button id="copyTripBtn" class="btn-light" type="button">Copy for WhatsApp</button>
+      <button id="pasteTripBtn" class="btn-light" type="button">Paste Trip</button>
+    </div>
+
+    <div id="pastePanel" class="section inline-panel" style="margin-top:0;">
+      <textarea id="pasteTextarea" rows="5" placeholder="Paste the WhatsApp trip message here (Ctrl+V)..."></textarea>
+      <div class="inline-actions">
+        <button id="applyPasteBtn" class="btn-sm btn-blue" type="button" style="flex:1;">Fill Form</button>
+        <button id="cancelPasteBtn" class="btn-sm btn-light" type="button">Cancel</button>
       </div>
     </div>
 
-    <div class="row">
-      <div class="field" style="flex:1.25;">
-        <label for="dateInput">Journey Date</label>
-        <input id="dateInput" type="date" />
-      </div>
-      <div class="field">
-        <label for="trainInput">Train No.</label>
-        <input id="trainInput" type="text" placeholder="12955" maxlength="6" />
-      </div>
+    <!-- Arm / Stop -->
+    <div class="main-actions">
+      <button id="armBtn" type="button">Arm Agent</button>
+      <button id="stopBtn" type="button" disabled>Stop</button>
     </div>
 
-    <div class="row">
-      <div class="field">
-        <label for="classSelect">Main Class</label>
-        <select id="classSelect">
-          <option value="SL">SL</option>
-          <option value="3E">3E</option>
-          <option value="3A">3A</option>
-          <option value="2A">2A</option>
-          <option value="1A">1A</option>
-          <option value="CC">CC</option>
-          <option value="EC">EC</option>
-          <option value="2S">2S</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="backupClassSelect">Backup Class (Optional)</label>
-        <select id="backupClassSelect"></select>
-      </div>
-    </div>
-    <div id="backupClassHint" class="hint"></div>
+    <div id="feedback" class="feedback"></div>
   </div>
-
-  <!-- Payment Preference -->
-  <div class="section">
-    <div class="field">
-      <label for="paymentMethodSelect">
-        Payment Preference <span class="label-note">(Cannot be changed later)</span>
-      </label>
-      <select id="paymentMethodSelect">
-        <option value="QR_SCAN">QR-Scan</option>
-        <option value="CREDIT_CARD">Credit Card</option>
-        <option value="NETBANKING">Netbanking</option>
-        <option value="E_WALLET">E-Wallet</option>
-      </select>
-    </div>
-
-    <div id="netbankingBankWrap" class="pref-wrap hidden">
-      <div class="field">
-        <label for="netbankingBankSelect">Select Netbanking Bank</label>
-        <select id="netbankingBankSelect">
-          <option value="">-- Select Bank --</option>
-          <option value="City Union Bank">City Union Bank</option>
-          <option value="Punjab National Bank">Punjab National Bank</option>
-          <option value="IDFC First Bank">IDFC First Bank</option>
-          <option value="Canara Bank">Canara Bank</option>
-          <option value="Indian Bank">Indian Bank</option>
-          <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
-          <option value="Karur Vysya Bank">Karur Vysya Bank</option>
-          <option value="State Bank of India">State Bank of India</option>
-        </select>
-      </div>
-    </div>
-
-    <div id="paymentHint" class="hint"></div>
-  </div>
-
-  <!-- Passengers & Reservation Choice -->
-  <div class="section">
-    <div class="section-top">
-      <span id="psgnSectionLabel" class="section-label">Passengers (Master List)</span>
-      <button id="addPsgnBtn" class="btn-sm btn-light" type="button">+ Add</button>
-    </div>
-    <div id="psgnList" class="psgn-list"></div>
-    <div class="hint">Exact Master List name. Optional fallback: Name, Age, Gender, Berth</div>
-
-    <div class="pref-wrap">
-      <div class="field">
-        <label for="reservationChoiceSelect">Reservation Choice (Other Preferences)</label>
-        <select id="reservationChoiceSelect"></select>
-      </div>
-      <div id="resChoiceHint" class="hint"></div>
-    </div>
-  </div>
-
-  <!-- WhatsApp Share -->
-  <div class="share-row">
-    <button id="copyTripBtn" class="btn-light" type="button">Copy for WhatsApp</button>
-    <button id="pasteTripBtn" class="btn-light" type="button">Paste Trip</button>
-  </div>
-
-  <div id="pastePanel" class="section inline-panel" style="margin-top:0;">
-    <textarea id="pasteTextarea" rows="5" placeholder="Paste the WhatsApp trip message here (Ctrl+V)..."></textarea>
-    <div class="inline-actions">
-      <button id="applyPasteBtn" class="btn-sm btn-blue" type="button" style="flex:1;">Fill Form</button>
-      <button id="cancelPasteBtn" class="btn-sm btn-light" type="button">Cancel</button>
-    </div>
-  </div>
-
-  <!-- Arm / Stop -->
-  <div class="main-actions">
-    <button id="armBtn" type="button">Arm Agent</button>
-    <button id="stopBtn" type="button" disabled>Stop</button>
-  </div>
-
-  <div id="feedback" class="feedback"></div>
 
   <script src="popup.js"></script>
 </body>
