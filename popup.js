@@ -1,4 +1,12 @@
 const statusBadge = document.getElementById('statusBadge');
+const feedbackToggleBtn = document.getElementById('feedbackToggleBtn');
+const feedbackPanel = document.getElementById('feedbackPanel');
+const feedbackNameInput = document.getElementById('feedbackNameInput');
+const feedbackMsgInput = document.getElementById('feedbackMsgInput');
+const sendFeedbackBtn = document.getElementById('sendFeedbackBtn');
+const cancelFeedbackBtn = document.getElementById('cancelFeedbackBtn');
+const feedbackStatus = document.getElementById('feedbackStatus');
+
 const helpToggleBtn = document.getElementById('helpToggleBtn');
 const helpPanel = document.getElementById('helpPanel');
 const scheduleBar = document.getElementById('scheduleBar');
@@ -8,6 +16,11 @@ const recheckClockBtn = document.getElementById('recheckClockBtn');
 const arpDateStrip = document.getElementById('arpDateStrip');
 const arpDateText = document.getElementById('arpDateText');
 const useArpDateBtn = document.getElementById('useArpDateBtn');
+
+const updateBanner = document.getElementById('updateBanner');
+const updateBannerText = document.getElementById('updateBannerText');
+const reloadExtBtn = document.getElementById('reloadExtBtn');
+const armAnywayBtn = document.getElementById('armAnywayBtn');
 const alertBanner = document.getElementById('alertBanner');
 
 const savedTripsSelect = document.getElementById('savedTripsSelect');
@@ -49,6 +62,9 @@ const cancelPasteBtn = document.getElementById('cancelPasteBtn');
 const armBtn = document.getElementById('armBtn');
 const stopBtn = document.getElementById('stopBtn');
 const feedbackEl = document.getElementById('feedback');
+
+const REPO_RAW_BASE = 'https://raw.githubusercontent.com/nirmitbansal/Vande-Sisters-Extension/main';
+const FEEDBACK_URL = 'https://formspree.io/f/mwlblkwl';
 
 const ALL_CLASSES = ['SL', '3E', '3A', '2A', '1A', 'CC', 'EC', '2S'];
 const NETBANKING_BANKS = [
@@ -270,6 +286,164 @@ async function checkIstClockSync() {
   updateArpDateStrip();
 }
 
+// --- Version Check & Emergency Arm Anyway Support ---
+function getLocalVersion() {
+  return String(chrome.runtime.getManifest().version || '').replace(/^v/i, '').trim();
+}
+
+function isNewerVersion(remoteVer, localVer) {
+  const r = String(remoteVer || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const l = String(localVer || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(r.length, l.length);
+  for (let i = 0; i < len; i++) {
+    if ((r[i] || 0) > (l[i] || 0)) return true;
+    if ((r[i] || 0) < (l[i] || 0)) return false;
+  }
+  return false;
+}
+
+async function fetchRemoteManifestVersion(timeoutMs = 1500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(`${REPO_RAW_BASE}/manifest.json?t=${Date.now()}`, {
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    return data && data.version ? String(data.version).replace(/^v/i, '').trim() : null;
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function showUpdateBanner(remoteVer, localVer, isBlockingArm = false) {
+  if (!updateBanner || !updateBannerText) return;
+  if (isBlockingArm) {
+    updateBannerText.textContent =
+      `Newer v${remoteVer} is out (you have v${localVer}). Double-click "Update-Vande-Sisters" on Desktop & click Reload — or use Arm Anyway if booking opens right now.`;
+    updateBanner.classList.add('open', 'urgent');
+    armAnywayBtn.classList.remove('hidden');
+    updateBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } else {
+    updateBannerText.textContent =
+      `Update v${remoteVer} available (installed: v${localVer}). Double-click "Update-Vande-Sisters" on your Desktop, then click Reload.`;
+    updateBanner.classList.remove('urgent');
+    updateBanner.classList.add('open');
+    armAnywayBtn.classList.add('hidden');
+  }
+}
+
+async function checkForExtensionUpdateOnLoad() {
+  const localVer = getLocalVersion();
+  const remoteVer = await fetchRemoteManifestVersion(2500);
+  if (remoteVer && isNewerVersion(remoteVer, localVer)) {
+    showUpdateBanner(remoteVer, localVer, false);
+  } else if (updateBanner) {
+    updateBanner.classList.remove('open', 'urgent');
+  }
+}
+
+reloadExtBtn.addEventListener('click', async () => {
+  await chrome.storage.local.set({ bookingPlan: readFormAsPlan() });
+  chrome.runtime.reload();
+});
+
+// --- In-Popup User Feedback ---
+function setFeedbackPanelStatus(msg, isError = false) {
+  if (!feedbackStatus) return;
+  if (!msg) {
+    feedbackStatus.className = 'feedback-status';
+    feedbackStatus.textContent = '';
+    return;
+  }
+  feedbackStatus.textContent = msg;
+  feedbackStatus.className = isError ? 'feedback-status err' : 'feedback-status ok';
+}
+
+feedbackToggleBtn.addEventListener('click', () => {
+  helpPanel.classList.remove('open');
+  feedbackPanel.classList.toggle('open');
+  setFeedbackPanelStatus('');
+  if (feedbackPanel.classList.contains('open')) {
+    feedbackMsgInput.focus();
+  }
+});
+
+cancelFeedbackBtn.addEventListener('click', () => {
+  feedbackPanel.classList.remove('open');
+  setFeedbackPanelStatus('');
+});
+
+sendFeedbackBtn.addEventListener('click', async () => {
+  const message = feedbackMsgInput.value.trim();
+  const name = feedbackNameInput.value.trim();
+
+  if (!message) {
+    setFeedbackPanelStatus('Please write your feedback before clicking Send.', true);
+    feedbackMsgInput.focus();
+    return;
+  }
+
+  sendFeedbackBtn.disabled = true;
+  sendFeedbackBtn.textContent = 'Sending...';
+  setFeedbackPanelStatus('');
+
+  if (name) {
+    chrome.storage.local.set({ feedbackSenderName: name });
+  }
+
+  const plan = readFormAsPlan();
+  const routeSummary =
+    plan.fromStation || plan.toStation || plan.trainNumber
+      ? `${plan.fromStation || '?'} -> ${plan.toStation || '?'} (Train: ${plan.trainNumber || '?'}, Quota: ${plan.quota})`
+      : 'No trip entered';
+  const platform =
+    (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || 'Unknown OS';
+  const version = `v${getLocalVersion()}`;
+
+  try {
+    const formData = new FormData();
+    formData.append('name', name || 'Family Member');
+    formData.append('message', message);
+    formData.append('version', version);
+    formData.append('platform', platform);
+    formData.append('route_context', routeSummary);
+
+    const resp = await fetch(FEEDBACK_URL, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: formData
+    });
+
+    if (resp && resp.ok) {
+      feedbackMsgInput.value = '';
+      setFeedbackPanelStatus('Thank you! Your feedback has been sent.');
+      setTimeout(() => {
+        feedbackPanel.classList.remove('open');
+        setFeedbackPanelStatus('');
+      }, 1800);
+    } else {
+      let errMsg = 'Could not send right now. Please check internet and try again.';
+      try {
+        const errData = await resp.json();
+        if (errData && Array.isArray(errData.errors) && errData.errors[0] && errData.errors[0].message) {
+          errMsg = errData.errors[0].message;
+        }
+      } catch (_) {}
+      setFeedbackPanelStatus(errMsg, true);
+    }
+  } catch (_) {
+    setFeedbackPanelStatus('Network error while sending feedback. Try again in a moment.', true);
+  } finally {
+    sendFeedbackBtn.disabled = false;
+    sendFeedbackBtn.textContent = 'Send Feedback';
+  }
+});
+
 // --- Backup Class Sync (ARP & Normal only, excludes Main Class, disabled in Tatkal) ---
 function syncBackupClassOptions(preferredBackup = null) {
   const mainClass = classSelect.value.toUpperCase();
@@ -475,6 +649,8 @@ function setStatusUI(armed) {
   if (armed) {
     statusBadge.textContent = 'ARMED';
     statusBadge.className = 'badge armed';
+    armAnywayBtn.classList.add('hidden');
+    updateBanner.classList.remove('urgent');
   } else if (activeAlert) {
     statusBadge.textContent = 'CHECK DETAILS';
     statusBadge.className = 'badge attention';
@@ -866,7 +1042,10 @@ applyPasteBtn.addEventListener('click', () => {
 cancelPasteBtn.addEventListener('click', () => pastePanel.classList.remove('open'));
 
 // --- Help, Clock, ARP Date, and Form Events ---
-helpToggleBtn.addEventListener('click', () => helpPanel.classList.toggle('open'));
+helpToggleBtn.addEventListener('click', () => {
+  feedbackPanel.classList.remove('open');
+  helpPanel.classList.toggle('open');
+});
 
 recheckClockBtn.addEventListener('click', () => checkIstClockSync());
 
@@ -907,26 +1086,30 @@ paymentMethodSelect.addEventListener('change', () => {
 
 addPsgnBtn.addEventListener('click', () => addPassengerRow(''));
 
-armBtn.addEventListener('click', async () => {
-  const plan = readFormAsPlan();
+// --- Arming Logic with Pre-Flight Version Check & Emergency Arm Anyway ---
+function validateBeforeArming(plan) {
   const missing = validatePlan(plan);
   if (missing.length > 0) {
     showFeedback(`Please fill: ${missing.join(', ')}`, true);
     if (plan.paymentMethod === 'NETBANKING' && !plan.netbankingBank) netbankingBankSelect.focus();
-    return;
+    return false;
   }
 
   if (isTatkalSelected() && plan.passengers.length > MAX_PASSENGERS_TATKAL) {
     showFeedback('In Tatkal, a maximum of 4 passengers can be added on a single PNR.', true, 4000);
-    return;
+    return false;
   }
 
   if (activeAlert && isUnchangedFromFailedAlert(plan, activeAlert)) {
     showFeedback('Please change your Date, Class, Backup Class, Train, Station, Quota, or Mode first.', true);
     classSelect.focus();
-    return;
+    return false;
   }
 
+  return true;
+}
+
+async function executeArmAgent(plan) {
   const wasAlertConfirmation = Boolean(activeAlert);
   renderAlertBanner(null);
 
@@ -943,6 +1126,39 @@ armBtn.addEventListener('click', async () => {
       ? 'Details confirmed — updating & starting booking!'
       : 'Agent ARMED — open IRCTC and log in.'
   );
+}
+
+armBtn.addEventListener('click', async () => {
+  const plan = readFormAsPlan();
+  if (!validateBeforeArming(plan)) return;
+
+  const prevText = armBtn.textContent;
+  armBtn.disabled = true;
+  armBtn.textContent = 'Checking version...';
+
+  const localVer = getLocalVersion();
+  const remoteVer = await fetchRemoteManifestVersion(1500);
+
+  armBtn.textContent = prevText;
+  armBtn.disabled = false;
+
+  if (remoteVer && isNewerVersion(remoteVer, localVer)) {
+    showUpdateBanner(remoteVer, localVer, true);
+    showFeedback(`Update v${remoteVer} available! Update above or click "Arm Anyway".`, true, 5000);
+    return;
+  }
+
+  if (updateBanner) {
+    updateBanner.classList.remove('open', 'urgent');
+  }
+
+  await executeArmAgent(plan);
+});
+
+armAnywayBtn.addEventListener('click', async () => {
+  const plan = readFormAsPlan();
+  if (!validateBeforeArming(plan)) return;
+  await executeArmAgent(plan);
 });
 
 stopBtn.addEventListener('click', async () => {
@@ -967,22 +1183,30 @@ chrome.storage.onChanged.addListener((changes) => {
 });
 
 // --- Initialize on Popup Open ---
-chrome.storage.local.get(['bookingPlan', 'savedTrips', 'lastSelectedTripId', 'armed', 'agentAlert'], (data) => {
-  savedTrips = Array.isArray(data.savedTrips) ? data.savedTrips : [];
-  renderSavedTripsDropdown(data.lastSelectedTripId || '');
+chrome.storage.local.get(
+  ['bookingPlan', 'savedTrips', 'lastSelectedTripId', 'armed', 'agentAlert', 'feedbackSenderName'],
+  (data) => {
+    savedTrips = Array.isArray(data.savedTrips) ? data.savedTrips : [];
+    renderSavedTripsDropdown(data.lastSelectedTripId || '');
 
-  if (data.bookingPlan) {
-    fillFormFromPlan(data.bookingPlan, false);
-  } else {
-    syncBackupClassOptions('');
-    updatePaymentUI();
-    addPassengerRow('', true);
-    syncReservationChoiceOptions('');
-    updateScheduleBanner();
-    updatePassengerHeaderLabel();
+    if (data.feedbackSenderName && feedbackNameInput) {
+      feedbackNameInput.value = data.feedbackSenderName;
+    }
+
+    if (data.bookingPlan) {
+      fillFormFromPlan(data.bookingPlan, false);
+    } else {
+      syncBackupClassOptions('');
+      updatePaymentUI();
+      addPassengerRow('', true);
+      syncReservationChoiceOptions('');
+      updateScheduleBanner();
+      updatePassengerHeaderLabel();
+    }
+
+    renderAlertBanner(data.agentAlert || null);
+    setStatusUI(!!data.armed);
+    checkIstClockSync();
+    checkForExtensionUpdateOnLoad();
   }
-
-  renderAlertBanner(data.agentAlert || null);
-  setStatusUI(!!data.armed);
-  checkIstClockSync();
-});
+);
